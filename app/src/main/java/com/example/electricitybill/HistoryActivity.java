@@ -9,6 +9,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import java.util.ArrayList;
 import java.util.List;
+import android.content.Intent;
 
 /** Senarai bil yang disimpan: papar Month dan Final Cost sahaja. */
 public class HistoryActivity extends AppCompatActivity {
@@ -26,6 +27,13 @@ public class HistoryActivity extends AppCompatActivity {
         listBills = findViewById(R.id.listBills);
         TextView textEmpty = findViewById(R.id.textEmpty);
         listBills.setEmptyView(textEmpty);   // papar mesej bila tiada rekod
+
+        // Klik item -> buka halaman detail, hantar id rekod
+        listBills.setOnItemClickListener((parent, view, position, rowId) -> {
+            Intent intent = new Intent(HistoryActivity.this, DetailActivity.class);
+            intent.putExtra(DetailActivity.EXTRA_ID, bills.get(position).id);
+            startActivity(intent);
+        });
     }
 
     @Override
