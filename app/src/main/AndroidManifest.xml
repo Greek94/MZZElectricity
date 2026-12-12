@@ -13,6 +13,11 @@
         android:theme="@style/Theme.ElectricityBill"
         tools:targetApi="31">
         <activity
+            android:name=".HistoryActivity"
+            android:exported="false"
+            android:label="@string/title_history"
+            android:parentActivityName=".MainActivity" />
+        <activity
             android:name=".MainActivity"
             android:exported="true">
             <intent-filter>

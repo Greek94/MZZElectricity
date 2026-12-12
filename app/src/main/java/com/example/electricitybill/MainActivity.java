@@ -11,6 +11,7 @@ import android.widget.SeekBar;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;                            // BARU
+import android.content.Intent;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -50,6 +51,7 @@ public class MainActivity extends AppCompatActivity {
         textResultHint = findViewById(R.id.textResultHint);
         Button btnReset = findViewById(R.id.btnReset);  // BARU
         Button btnSave = findViewById(R.id.btnSave);    // BARU
+        Button btnHistory = findViewById(R.id.btnHistory);
 
         // 2. Kira terus setiap kali pengguna menaip unit
         editUnit.addTextChangedListener(new TextWatcher() {
@@ -76,6 +78,8 @@ public class MainActivity extends AppCompatActivity {
         // 4. BARU: butang Reset & Save
         btnReset.setOnClickListener(v -> resetForm());
         btnSave.setOnClickListener(v -> saveBill());
+        btnHistory.setOnClickListener(v ->
+                startActivity(new Intent(MainActivity.this, HistoryActivity.class)));
     }
 
     /** Semak input dan kira semula. Dipanggil setiap kali unit atau rebate berubah. */
