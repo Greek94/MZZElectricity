@@ -71,7 +71,7 @@
     <string name="msg_no_browser">No browser app found</string>
     <string name="delete_title">Delete record?</string>
     <string name="delete_message">This bill will be permanently removed.</string>
-    
+
     <string name="about_app_title">About this app</string>
     <string name="about_app_desc">Electricity Bill Estimator calculates your monthly electricity bill based on block tariff rates, applies a rebate, and lets you save each result in a local database so you can review, edit or delete it later.</string>
     <string name="how_to_title">How to use</string>
