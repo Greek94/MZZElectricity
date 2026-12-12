@@ -1,12 +1,16 @@
 package com.example.electricitybill;
 
+import android.content.Context;                         // BARU
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.view.inputmethod.InputMethodManager;     // BARU
+import android.widget.Button;                           // BARU
 import android.widget.SeekBar;
 import android.widget.Spinner;
 import android.widget.TextView;
+import android.widget.Toast;                            // BARU
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -22,6 +26,8 @@ public class MainActivity extends AppCompatActivity {
     private SeekBar seekRebate;
     private TextView textRebateValue, textTotal, textFinal, textResultHint;
 
+    private DataHelper dbHelper;                        // BARU
+
     // Keputusan kiraan terkini (null = tiada keputusan sah)
     private Integer currentUnit = null;
     private double currentTotal, currentFinal;
@@ -31,7 +37,9 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        // 1. Bind: sambungkan pemboleh ubah Java dengan komponen dalam XML
+        dbHelper = new DataHelper(this);                // BARU: buka pangkalan data
+
+        // 1. Bind
         spinnerMonth = findViewById(R.id.spinnerMonth);
         inputLayoutUnit = findViewById(R.id.inputLayoutUnit);
         editUnit = findViewById(R.id.editUnit);
@@ -40,6 +48,8 @@ public class MainActivity extends AppCompatActivity {
         textTotal = findViewById(R.id.textTotal);
         textFinal = findViewById(R.id.textFinal);
         textResultHint = findViewById(R.id.textResultHint);
+        Button btnReset = findViewById(R.id.btnReset);  // BARU
+        Button btnSave = findViewById(R.id.btnSave);    // BARU
 
         // 2. Kira terus setiap kali pengguna menaip unit
         editUnit.addTextChangedListener(new TextWatcher() {
@@ -61,23 +71,23 @@ public class MainActivity extends AppCompatActivity {
             @Override public void onStartTrackingTouch(SeekBar seekBar) { }
             @Override public void onStopTrackingTouch(SeekBar seekBar) { }
         });
-
-        // Papar nilai awal slider ("0%")
         textRebateValue.setText(getString(R.string.rebate_value, seekRebate.getProgress()));
+
+        // 4. BARU: butang Reset & Save
+        btnReset.setOnClickListener(v -> resetForm());
+        btnSave.setOnClickListener(v -> saveBill());
     }
 
     /** Semak input dan kira semula. Dipanggil setiap kali unit atau rebate berubah. */
     private void recalculate() {
         String unitText = editUnit.getText() == null ? "" : editUnit.getText().toString().trim();
 
-        // (a) Kosong: tiada ralat, cuma kosongkan keputusan
         if (TextUtils.isEmpty(unitText)) {
             inputLayoutUnit.setError(null);
             showNoResult(R.string.result_hint_empty);
             return;
         }
 
-        // (b) Di luar julat 1 - 1000: papar ralat di bawah kotak input
         int unit;
         try {
             unit = Integer.parseInt(unitText);
@@ -91,7 +101,6 @@ public class MainActivity extends AppCompatActivity {
         }
         inputLayoutUnit.setError(null);
 
-        // (c) Sah: kira dan papar di halaman yang sama
         int rebate = seekRebate.getProgress();
         currentUnit = unit;
         currentTotal = BillCalculator.calculateTotalCharges(unit);
@@ -102,11 +111,54 @@ public class MainActivity extends AppCompatActivity {
         textResultHint.setText(R.string.result_hint_ready);
     }
 
-    /** Kosongkan keputusan dan papar notis yang sesuai. */
     private void showNoResult(int hintRes) {
         currentUnit = null;
         textTotal.setText(R.string.no_value);
         textFinal.setText(R.string.no_value);
         textResultHint.setText(hintRes);
+    }
+
+    // ---------- BARU: Save ----------
+    /** Simpan keputusan yang sedang dipapar ke SQLite. */
+    private void saveBill() {
+        // Tiada keputusan sah: jangan simpan, beri maklum balas
+        if (currentUnit == null) {
+            String unitText = editUnit.getText() == null ? "" : editUnit.getText().toString().trim();
+            if (TextUtils.isEmpty(unitText)) {
+                inputLayoutUnit.setError(getString(R.string.error_unit_empty));
+            }
+            Toast.makeText(this, R.string.msg_nothing_to_save, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String month = spinnerMonth.getSelectedItem().toString();
+        int rebate = seekRebate.getProgress();
+        long id = dbHelper.insertBill(month, currentUnit, currentTotal, rebate, currentFinal);
+
+        if (id != -1) {
+            Toast.makeText(this, getString(R.string.msg_saved, month), Toast.LENGTH_SHORT).show();
+            hideKeyboard();
+        } else {
+            Toast.makeText(this, R.string.msg_save_failed, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    // ---------- BARU: Reset ----------
+    /** Kosongkan semua input dan keputusan. */
+    private void resetForm() {
+        spinnerMonth.setSelection(0);      // kembali ke January
+        editUnit.setText("");              // TextWatcher akan panggil recalculate() -> keputusan "—"
+        seekRebate.setProgress(0);         // 0%
+        inputLayoutUnit.setError(null);
+        hideKeyboard();
+        Toast.makeText(this, R.string.msg_reset, Toast.LENGTH_SHORT).show();
+    }
+
+    // ---------- BARU: sorok papan kekunci ----------
+    private void hideKeyboard() {
+        InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null && getCurrentFocus() != null) {
+            imm.hideSoftInputFromWindow(getCurrentFocus().getWindowToken(), 0);
+        }
     }
 }
